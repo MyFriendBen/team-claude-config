@@ -97,7 +97,7 @@ cd "$WT"
 
 ## Step 5: Verify and open the PR
 
-Skip if `git -C "$WT" status --porcelain` is empty.
+Set `ADOPTED=$CURRENT`. If `git -C "$WT" status --porcelain` is empty, the current pass changed nothing: skip to the frontier check with nothing to commit. Otherwise:
 
 ```bash
 cd "$WT" && VCR_MODE=none "$PY" -m pytest -q -p no:cacheprovider -m integration
@@ -105,7 +105,7 @@ cd "$WT" && VCR_MODE=none "$PY" -m pytest -q -p no:cacheprovider -m integration
 
 It must pass. A failure means adoption left a module inconsistent; stop and report it.
 
-Commit. If the black hook reformats a file, `git add` it and commit again. Set `ADOPTED=$CURRENT`.
+Commit. If the black hook reformats a file, `git add` it and commit again.
 
 **Adopt frontier when it changes nothing more.** Skip if Step 3 was skipped. Compare `$RUN/frontier/diff.json` with `$RUN/current/diff.json`: the same scenarios must be listed as changed, each with the same `after` answer (`eligible` and `value`). If they match, PE's update changes nothing for us, so adopt frontier now and save the after-update run (`record_and_diff` can only adopt by recording live, so this is one more pass):
 
@@ -116,7 +116,7 @@ VCR_MODE=none "$PY" -m pytest -q -p no:cacheprovider -m integration
 
 An `error` only in the frontier pass doesn't block this: the adopt run records every scenario again. If the adopt run shows any `error`, a change the current pass didn't show, or a failing replay, `git reset --hard HEAD && git clean -fd` and ship the current adoption. Otherwise commit and set `ADOPTED=$FRONTIER`.
 
-Unless `--dry-run`, push `pe-drift/$DATE` and open a PR titled `PE drift: adopt PolicyEngine $ADOPTED ($DATE)`. Write the body to `$RUN/pr-body.md` (never a shared `/tmp` name), following `.github/pull_request_template.md`:
+If nothing was committed, skip the rest of this step. Unless `--dry-run`, push `pe-drift/$DATE` and open a PR titled `PE drift: adopt PolicyEngine $ADOPTED ($DATE)`. Write the body to `$RUN/pr-body.md` (never a shared `/tmp` name), following `.github/pull_request_template.md`:
 - **Context & Motivation:** the weekly refresh; `PIN` → `ADOPTED`; if that's `FRONTIER`, say frontier matched current, so the after-update run isn't needed; link the rollup ticket (Step 7) if there is one.
 - **Changes Made:** adopted modules; held modules and why, linking the rollup if there is one.
 - **Testing:** "Strict replay (`VCR_MODE=none pytest -m integration`) passes." No migrations, config or env changes.
@@ -140,6 +140,8 @@ For every module in either `diff.json` whose `status` isn't `unchanged`, and eac
 | **PE fix** | The new value or eligibility matches the spec's cited source | Rollup: update the spec value and the assertion |
 | **Divergence** | The new value or eligibility moves away from the cited source | Rollup: investigate; report upstream to PE if PE is wrong |
 | **Screener-breaking** | `error` status: a request error (e.g. 422), a renamed or removed PE variable, or anything that would 500 the eligibility endpoint or drop programs from results | **Urgent** ticket |
+
+An `error` seen only in the frontier pass that the frontier adoption (Step 5) then recorded cleanly is transient, such as a timeout: list it under **Coming** in the rollup and file no Urgent ticket.
 
 Give the reason in one sentence, with the citation. When unsure between fix and divergence, say so; a person decides.
 
