@@ -1,6 +1,6 @@
 ---
 name: pe-cassette-refresh
-description: Weekly PolicyEngine drift check for benefits-api. Re-records every PolicyEngine spec-scenario cassette at PE `frontier` (early warning) and `current` (adoption), opens a PR adopting the programs whose values didn't change, and files one Linear rollup ticket for value changes plus a separate Urgent ticket per screener-breaking change. Run by the on-call dev Monday or Tuesday (to see what the coming PE update brings) and again Wednesday after PE updates `current` (to adopt it).
+description: Weekly PolicyEngine drift check for benefits-api. Re-records every PolicyEngine spec-scenario cassette at PE `frontier` (early warning) and `current` (adoption), opens a PR adopting the programs whose values didn't change, and files one Linear rollup ticket for value changes plus a separate Urgent ticket per screener-breaking change. Run by the on-call dev Monday or Tuesday (to see what the coming PE update brings) and again Wednesday after PE updates `current` (to adopt it). When frontier changes nothing beyond current, the Monday run adopts frontier and Wednesday is only a version check.
 usage: /pe-cassette-refresh [--dry-run]
 example: /pe-cassette-refresh
 ---
@@ -11,7 +11,7 @@ example: /pe-cassette-refresh
 
 PolicyEngine (PE) serves only what `current` and `frontier` resolve to, and staging and prod ride `current` with no pin. So a PE release changes what households see the day PE promotes it. This skill measures that change against our spec scenarios and turns it into a PR and tickets.
 
-- **Who and when:** the on-call dev, twice a week. PE updates `current` weekly, around Wednesday, and Monday's `frontier` is what it becomes. Run Monday or Tuesday to see what's coming, and again after the update to adopt it. Steps for the on-call dev: Outline, "On-Call Rotation".
+- **Who and when:** the on-call dev, twice a week. PE updates `current` weekly, around Wednesday, and Monday's `frontier` is what it becomes. Run Monday or Tuesday to see what's coming, and again after the update to adopt it. If the Monday run adopted frontier (Step 5), skip the after-update run: confirm `current` equals the suite pin `PE_TEST_VERSION`, and run the skill as usual only if PE promoted a different version. Steps for the on-call dev: Outline, "On-Call Rotation".
 - **Triage:** screener-breaking findings are hotfixes (Urgent tickets). Value changes ship in the normal weekly release. The skill never makes their spec and assertion updates (see Rules): the on-call dev does, after triaging the rollup, adding them to the adoption PR or a follow-up PR. They can't pass before PE updates, and until they land the module stays held.
 - **`--dry-run`:** do everything except push, open the PR, and write to Linear. Print the PR body and ticket drafts instead.
 
@@ -105,8 +105,19 @@ cd "$WT" && VCR_MODE=none "$PY" -m pytest -q -p no:cacheprovider -m integration
 
 It must pass. A failure means adoption left a module inconsistent; stop and report it.
 
-Commit. If the black hook reformats a file, `git add` it and commit again. Unless `--dry-run`, push `pe-drift/$DATE` and open a PR titled `PE drift: adopt PolicyEngine $CURRENT ($DATE)`. Write the body to `$RUN/pr-body.md` (never a shared `/tmp` name), following `.github/pull_request_template.md`:
-- **Context & Motivation:** the weekly refresh; `PIN` → `CURRENT`; link the rollup ticket (Step 7) if there is one.
+Commit. If the black hook reformats a file, `git add` it and commit again. Set `ADOPTED=$CURRENT`.
+
+**Adopt frontier when it changes nothing more.** Skip if Step 3 was skipped. Compare `$RUN/frontier/diff.json` with `$RUN/current/diff.json`: the same scenarios must be listed as changed, each with the same `after` answer (`eligible` and `value`). If they match, PE's update changes nothing for us, so adopt frontier now and save the after-update run (`record_and_diff` can only adopt by recording live, so this is one more pass):
+
+```bash
+cd "$WT" && "$PY" manage.py record_and_diff --target "$FRONTIER" --out "$RUN/frontier-adopt" --adopt
+VCR_MODE=none "$PY" -m pytest -q -p no:cacheprovider -m integration
+```
+
+An `error` only in the frontier pass doesn't block this: the adopt run records every scenario again. If the adopt run shows any `error`, a change the current pass didn't show, or a failing replay, `git reset --hard HEAD && git clean -fd` and ship the current adoption. Otherwise commit and set `ADOPTED=$FRONTIER`.
+
+Unless `--dry-run`, push `pe-drift/$DATE` and open a PR titled `PE drift: adopt PolicyEngine $ADOPTED ($DATE)`. Write the body to `$RUN/pr-body.md` (never a shared `/tmp` name), following `.github/pull_request_template.md`:
+- **Context & Motivation:** the weekly refresh; `PIN` → `ADOPTED`; if that's `FRONTIER`, say frontier matched current, so the after-update run isn't needed; link the rollup ticket (Step 7) if there is one.
 - **Changes Made:** adopted modules; held modules and why, linking the rollup if there is one.
 - **Testing:** "Strict replay (`VCR_MODE=none pytest -m integration`) passes." No migrations, config or env changes.
 - **Deployment:** none. Test-only change.
@@ -147,7 +158,7 @@ Skip writes under `--dry-run`; print the drafts.
 **Rollup** (one per week; skip only if there are no findings and nothing carried forward):
 - Team **MFB General**, label `PE Drift`, priority High, title `PE drift rollup — week of <Monday of DATE>`.
 - Body:
-  - Header: run date, who ran it, `PIN` / `CURRENT` / `FRONTIER`, and the PR if Step 5 opened one.
+  - Header: run date, who ran it, `PIN` / `CURRENT` / `FRONTIER`, the adopted version, and the PR if Step 5 opened one. If frontier was adopted, say the after-update run is only a check that `current` equals it.
   - **Live now (`CURRENT`)** and **Coming (`FRONTIER`)** sections. One subsection per program: a table of scenario / before / after, the class and its one-line reason, the spec citation, the PE changelog entry. For a no-spec finding, the class is "No spec: a person decides", the reason says what the test docstring expects, and the citation names the test (`<file>::<test>`) in place of a spec.
   - **Held modules:** the modules `--adopt` pinned at their old version. Fixing one means reconciling its spec, then deleting its `PE_VERSION` / `PE_VERSION_REASON` and re-recording. Adoption runs at `CURRENT`, so a held pin is older than `CURRENT` and PE no longer serves it (modules pinned ahead aren't held; list them separately from `ahead`). Say so: a PR that changes a held module's PE request body can't re-record it until the drift is reconciled. (A held pin PE still serves, e.g. from a manual `--adopt` at `frontier`, can be re-recorded at its pin.)
 
@@ -158,7 +169,7 @@ Skip writes under `--dry-run`; print the drafts.
 
 ## Step 8: Wrap up
 
-Report to the dev: the versions, counts per class, links to the PR, rollup and any Urgent tickets, and anything triage couldn't decide.
+Report to the dev: the versions and which one was adopted, counts per class, links to the PR, rollup and any Urgent tickets, anything triage couldn't decide, and whether the after-update run is needed or only the version check.
 
 Remove the worktree once its branch is pushed, under `--dry-run`, or if Step 5 found no changes: `rm "$WT/venv" && git worktree remove "$WT"`. Under `--dry-run` or with no changes, also delete the branch, or a later run that day fails at `git worktree add -b`: `git branch -D "pe-drift/$DATE"`. Keep `$RUN` until the rollup is triaged.
 
