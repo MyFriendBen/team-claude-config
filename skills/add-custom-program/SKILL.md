@@ -71,7 +71,7 @@ If a rule looks too broad or too narrow (e.g. no lower age, so a newborn qualifi
 
 Read 2–3 existing calculators first. Good references by complexity:
 
-- **Simple** (fixed value, one income-band condition): `programs/programs/white_labels/co/erc/calculator.py`
+- **Simple** (fixed value, household-only FPL income test and one expense check): `programs/programs/white_labels/nc/cip/calculator.py`
 - **Medium** (FPL income test, member + household conditions): `programs/programs/white_labels/tx/ccad/calculator.py`
 - **Complex** (categorical eligibility, date ranges, pregnancy): `programs/programs/white_labels/federal/trump_account/calculator.py`
 - **Federal replacing state rows** (per-member value, adjunctive eligibility, base-group reads): `programs/programs/white_labels/federal/wic/calculator.py`
