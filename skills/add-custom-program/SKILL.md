@@ -502,7 +502,12 @@ Before opening or updating a PR, and again before saying it's ready to merge:
    A program-ops PR (spec, record or decisions.md changes) uses program-ops' own `.github/pull_request_template.md`, title shape included (`spec(nslp): … — MFB-1234`). First run, on each changed spec directory: `check_spec.py <dir> [<base_dir>]`, `check_fields.py <dir>`, `check_citations.py <dir>` and `render_structure.py <dir> --check`. `check_fields.py` writes `reference/screener-fields/<today>.md`; don't commit it.
 4. **Mark the spec implemented in program-ops.** Open a program-ops PR with this one (or add to the one from step 3) that fills the spec's §1 fields, both `N/A - not yet implemented` since Discovery:
    - `Calculator`: the path under `programs/programs/` and the class, e.g. `` `white_labels/nc/cip`, class `NCCrisisIntervention` ``.
-   - `Calculator added`: the date the calculator file first lands on benefits-api `main`, which is this PR's merge date. Write today's date, and put in the program-ops PR body: "Merge after benefits-api #{N}. If it merged on another day, set `Calculator added` to `git -C ../benefits-api log --follow --diff-filter=A --format=%cs -1 -- {calculator file}`."
+   - `Calculator added`: the date the calculator file first landed on benefits-api `main`:
+     ```bash
+     git -C ../benefits-api fetch -q origin
+     git -C ../benefits-api log origin/main --follow --diff-filter=A --format=%cs -1 -- {calculator file}
+     ```
+     A file already on `main` (a class added to an existing file) has its date now; use it. A new file lands with this PR's squash merge: write today's date, and put in the program-ops PR body "Merge after benefits-api #{N}. If it merged on another day, set `Calculator added` to what `git log origin/main --follow --diff-filter=A --format=%cs -1 -- {calculator file}` prints in benefits-api."
 
    Fill the spec that names this class: a family's state spec, and its base spec only if this PR adds the base class. A federal replacement fills it with PR 1, not the switch-over.
 5. Push, say CI is running, and don't watch it. **Never merge unless the user explicitly asks.**

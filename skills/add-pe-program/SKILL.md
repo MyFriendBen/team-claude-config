@@ -424,9 +424,14 @@ Opening the PR is part of this workflow — always complete this phase.
 6. Under **Deployment**, list the import: once this is deployed to staging and the record is on program-ops `main`, run `python3 scripts/import_programs.py --env staging --program {key}` from program-ops, then switch the program on in the admin.
 7. **Mark the spec implemented in program-ops.** The copy in benefits-api doesn't count: open a program-ops PR (program-ops' own `.github/pull_request_template.md`) that fills §1 of the program-ops spec, where both fields read `N/A - not yet implemented` since Discovery:
    - `Calculator`: the path under `programs/programs/` and the class, e.g. `` `cross_white_label/aca/ks`, class `KsAca` ``.
-   - `Calculator added`: the date the calculator file first lands on benefits-api `main`, which is this PR's merge date. Write today's date, and put in the program-ops PR body: "Merge after benefits-api #{N}. If it merged on another day, set `Calculator added` to `git -C ../benefits-api log --follow --diff-filter=A --format=%cs -1 -- {calculator file}`."
+   - `Calculator added`: the date the calculator file first landed on benefits-api `main`:
+     ```bash
+     git -C ../benefits-api fetch -q origin
+     git -C ../benefits-api log origin/main --follow --diff-filter=A --format=%cs -1 -- {calculator file}
+     ```
+     A file already on `main` (a class added to an existing file) has its date now; use it. A new file lands with this PR's squash merge: write today's date, and put in the program-ops PR body "Merge after benefits-api #{N}. If it merged on another day, set `Calculator added` to what `git log origin/main --follow --diff-filter=A --format=%cs -1 -- {calculator file}` prints in benefits-api."
 
-   Fill the spec that names this class: a family's state spec, and its base spec only if this PR adds the base class. Skip this step for a record-only federal passthrough (no spec).
+   Fill the spec that names this class: a family's state spec, and its base spec only if this PR adds the base class. Skip this step for a record-only federal passthrough, or when the program has no program-ops spec, and say so in the summary; this skill doesn't create one.
 
 ## Phase 9: Comment QA Scenarios on Linear Ticket
 
