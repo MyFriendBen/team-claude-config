@@ -64,7 +64,10 @@ Ask the user how they want to provide the artifacts:
    - **Program key** (e.g. `mo_sab`) — the program's `name_abbreviated`
    - **Spec markdown** — from the program-ops Discovery PR or ticket attachment. Write it exactly as-is — do not summarize, paraphrase, or reformat.
    - **Program record** — `program-ops/programs/**/{key}_program_record.json`, written by Discovery. Read it from program-ops; don't copy it anywhere. If it isn't on program-ops `main` yet, ask which branch has it.
+
 3. If any piece is still missing after attempting to extract it, prompt the user before continuing
+
+**One program-ops PR per program.** Every program-ops change this run makes for the program (spec, record, `decisions.md`, the `Calculator` fields) goes in one PR. If the program already has one open, Discovery's included, add to it; otherwise open it at the first change and add to it after that. It merges after the benefits-api PR, and the import waits for it to reach program-ops `main`. A change to program-ops' own skills or templates is not program work and gets its own PR.
 
 ### Option 2: Local Files
 
@@ -370,7 +373,7 @@ python3 scripts/import_programs.py --env local --dry-run-only --program {key}
 python3 scripts/import_programs.py --env local --program {key}
 ```
 
-The dry run lists anything that blocks the import (an unknown key, a partial entry, a missing poverty table). A fix to the record goes in a program-ops PR, never into benefits-api.
+The dry run lists anything that blocks the import (an unknown key, a partial entry, a missing poverty table). A fix to the record goes in the program's program-ops PR, never into benefits-api.
 
 ### 6.2 Activate the program
 
@@ -400,7 +403,7 @@ Decide whether this program should appear as a tile on the "I already have this 
 
 Then:
 
-- If either check says yes, set `"show_in_has_benefits_step": true` in the program's record (a program-ops PR) and re-run the Phase 6.1 import so the `Program` row reflects it. The tile's display name, description, and category grouping come from the program's own `name`, `website_description`, and `category` fields.
+- If either check says yes, set `"show_in_has_benefits_step": true` in the program's record (in the program's program-ops PR) and re-run the Phase 6.1 import so the `Program` row reflects it. The tile's display name, description, and category grouping come from the program's own `name`, `website_description`, and `category` fields.
 - Otherwise (the common case), leave `show_in_has_benefits_step: false` and move on.
 
 ## Phase 8: Open a PR
@@ -422,7 +425,7 @@ Opening the PR is part of this workflow — always complete this phase.
    ```
 5. Include a link to the Linear ticket in the PR body (under **Context & Motivation**) when the program came from a ticket.
 6. Under **Deployment**, list the import: once this is deployed to staging and the record is on program-ops `main`, run `python3 scripts/import_programs.py --env staging --program {key}` from program-ops, then switch the program on in the admin.
-7. **Mark the spec implemented in program-ops.** The copy in benefits-api doesn't count. If this work already has a program-ops PR open for the program (a spec or record change), fill §1 there, so one PR carries all of the program's program-ops changes; it then merges after the benefits-api PR. Open one (program-ops' own `.github/pull_request_template.md`) only when there's none, and update it rather than opening another when this phase runs again. Fill §1 of:
+7. **Mark the spec implemented in program-ops.** The copy in benefits-api doesn't count. Do it in the program's program-ops PR (see "One program-ops PR per program"), which uses program-ops' own `.github/pull_request_template.md`. Fill §1 of:
    - the spec this calculator implements (for a family, the state spec), and
    - the family's base spec, if it still reads `N/A - not yet implemented` and the base class is on benefits-api `main` or added here.
 
@@ -435,7 +438,7 @@ Opening the PR is part of this workflow — always complete this phase.
      ```
      A date means the file is already on `main` (a class added to an existing file): use it. No output means the file is new, or the path is wrong, so check the path first. For a new file write today's date from `date +%F`; the squash merge lands it.
 
-   The program-ops PR body always says "Merge after benefits-api #{N}; if that PR closes or renames the class, fix or close this one." For each new file it adds "If benefits-api #{N} merged on a day other than {date}, set `Calculator added` in {spec} to what the command above prints for {calculator file}." When this phase runs again, refresh a date that's still waiting on the merge.
+   The program-ops PR body always says "Merge after benefits-api #{N}; if that PR closes or renames the class, correct or remove the `Calculator` fields here." Close the PR only if those fields are all it carries. For each new file it adds "If benefits-api #{N} merged on a day other than {date}, set `Calculator added` in {spec} to what the command above prints for {calculator file}." When this phase runs again, refresh a date that's still waiting on the merge.
 
    Skip this step for a record-only federal passthrough, or when the program has no program-ops spec; this skill doesn't create one.
 

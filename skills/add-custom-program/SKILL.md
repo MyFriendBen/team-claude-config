@@ -18,9 +18,11 @@ Both sit in one directory:
 - `program-ops/programs/white_labels/{wl}/{program}/` for a state-only or federal program, e.g. `federal/wic/federal_wic_spec.md`.
 - `program-ops/programs/cross_white_label/{family}/{state|base}/` for a shared family, e.g. `head_start/nj/head_start_nj_spec.md`.
 
-Beside them, `decisions.md` logs every settlement Discovery made, including ones that supersede earlier ones. Read it before questioning a rule, and log any new settlement there (in the program-ops PR).
+Beside them, `decisions.md` logs every settlement Discovery made, including ones that supersede earlier ones. Read it before questioning a rule, and log any new settlement there (in the program's program-ops PR).
 
-A fix to any of these files is a program-ops PR, never a benefits-api edit.
+A fix to any of these files goes in program-ops, never in benefits-api.
+
+**One program-ops PR per program.** Every program-ops change this run makes for the program (spec, record, `decisions.md`, the `Calculator` fields) goes in one PR. If the program already has one open, Discovery's included, add to it; otherwise open it at the first change and add to it after that. It merges after the benefits-api PR, and the import waits for it to reach program-ops `main`. A change to program-ops' own skills or templates is not program work and gets its own PR.
 
 ## Where things live
 
@@ -46,7 +48,7 @@ A family's base is `cross_white_label/{family}/base.py`. When a new MFB base rep
 ## Phase 1: Gather Inputs
 
 1. Fetch the Linear ticket (`get_issue` with `includeRelations`). Take the **branch name** (`gitBranchName`) and the **program key** (the record's `program.name_abbreviated`, e.g. `mo_sab` or `federal_wic`).
-2. **Read the comments** (`list_comments`) on the ticket, its Discovery sub-issue and its related tickets. They carry what landed after Discovery: a proposed spec change, a follow-up someone owes. A comment that changes the spec is settled in a program-ops PR before you write code, and you implement against that PR's spec. A follow-up goes in the Phase 7 summary.
+2. **Read the comments** (`list_comments`) on the ticket, its Discovery sub-issue and its related tickets. They carry what landed after Discovery: a proposed spec change, a follow-up someone owes. A comment that changes the spec is settled in the program's program-ops PR before you write code, and you implement against that PR's spec. A follow-up goes in the Phase 7 summary.
 3. **Check open benefits-api PRs** for the same white label or shared code the calculator will touch (`gh pr list --search "{wl}"`, plus the program's family or base). Build on `main`, not on an unmerged PR, and say in your PR which ones overlap.
 4. Find the record and spec in program-ops: `git -C program-ops ls-tree -r --name-only origin/main programs | grep {key}`. For a family, list the whole family directory (`grep cross_white_label/{family}/`): the base spec has its own key (`nslp`) and no record, so a grep for the state key misses it. If they aren't on program-ops `main` yet, ask which branch or open PR has them, and read them from there. Don't copy them.
 5. Derive the white label (`white_label.code`) and program name from the record.
@@ -413,7 +415,7 @@ python3 scripts/import_programs.py --env local --program {key}
 
 The real run asks `Apply the changes above to local? [y/N]` and fails with `EOFError` without a terminal; locally, pipe the answer: `echo y | python3 scripts/import_programs.py --env local --program {key}`.
 
-A record problem the dry run reports is a program-ops PR. The import never sets `active`: a new program is created switched off. Switch it on **locally only** to test:
+A record problem the dry run reports is fixed in the program's program-ops PR. The import never sets `active`: a new program is created switched off. Switch it on **locally only** to test:
 
 ```bash
 venv/bin/python manage.py shell -c "from programs.models import Program; Program.objects.filter(white_label__code='{wl}', name_abbreviated='{key}').update(active=True)"
@@ -439,7 +441,7 @@ The tile on the "I already have this benefit" step comes from the `Program` row'
 
 Run this check even when the record already sets the flag. Discovery's answer can go stale when a program that reads this one merges later (NJ SUN Bucks started reading `nslp` after `nj_nslp`'s record said false).
 
-If either is yes, set `"show_in_has_benefits_step": true` in the record (a program-ops PR) and re-run the Phase 4 import. A federal replacement inherits the state rows' tile, so set it whenever the state rows had it.
+If either is yes, set `"show_in_has_benefits_step": true` in the record (in the program's program-ops PR) and re-run the Phase 4 import. A federal replacement inherits the state rows' tile, so set it whenever the state rows had it.
 
 ## Phase 6: Federal Program Replacing State Rows (Conditional)
 
@@ -476,7 +478,7 @@ Known gap: a browser tab loaded before the switch can save a retired state name 
 Per environment, in this order (production commands are handed to the user):
 
 1. **Merge PR 1.** Staging deploys it. It reaches prod in the next weekly release (N).
-2. **Import the federal row, switched off,** once PR 1 is live in that environment: `python3 scripts/import_programs.py --env staging --program {key}`, and later `--env prod`. Leave it off.
+2. **Import the federal row, switched off,** once PR 1 is live in that environment and the record is on program-ops `main`: `python3 scripts/import_programs.py --env staging --program {key}`, and later `--env prod`. Leave it off.
 3. **Merge PR 2 only once PR 1 is in a published prod release and the federal row is imported in both staging and prod.** Merging earlier puts both PRs in one weekly release. Prod then can't import before its `migrate` runs, so `migrate` stops at the switch-over. That's safe, since it changes nothing and the state rows keep serving, but it leaves the release half-applied until someone imports, re-runs `migrate`, and runs `add_config --all`. If both are already on `main`, recommend cutting the release at PR 1's merge commit.
 4. **Verify after each deploy.** After PR 1 and the import: state rows on, federal row imported and off. After PR 2: state rows off, federal row on, no `CurrentBenefit` left on a state row, and a state screen shows the program once.
 
@@ -496,11 +498,11 @@ Before opening or updating a PR, and again before saying it's ready to merge:
 1. **Check migrations against the latest `main`.** `git fetch`, then merge `origin/main` into the branch. Merge is the default because it keeps review comments anchored; a rebase is fine on your own branch if you push with `--force-with-lease`. Confirm each new migration depends on `main`'s current leaf, and that `venv/bin/python manage.py makemigrations --check --dry-run` is clean (it also catches "Conflicting migrations"). Renumber if `main` moved.
 2. Run the program's tests and anything touching the repointed reads.
 3. Open the PR ready, not draft, with the body structure from team-claude-config `docs/PR_TEMPLATE.md`. Its **Deployment** section gives the exact commands per environment:
-   - **A standalone program:** the 6.3 step 2 import after deploy, then switching it on in the admin.
+   - **A standalone program:** the 6.3 step 2 import after deploy, once the record is on program-ops `main`, then switching it on in the admin.
    - **A federal replacement:** the 6.3 sequence, with PR 1 and PR 2 each describing their place in it.
 
    A program-ops PR (spec, record or decisions.md changes) uses program-ops' own `.github/pull_request_template.md`, title shape included (`spec(nslp): … — MFB-1234`). First run, on each changed spec directory: `check_spec.py <dir> [<base_dir>]`, `check_fields.py <dir>`, `check_citations.py <dir>` and `render_structure.py <dir> --check`. `check_fields.py` writes `reference/screener-fields/<today>.md`; don't commit it.
-4. **Mark the spec implemented in program-ops.** If step 3 opened a program-ops PR for this program, fill §1 there, so one PR carries all of the program's program-ops changes; it then merges after this one. Open a program-ops PR for it only when there's none, and update it rather than opening another when this phase runs again. Fill §1 of:
+4. **Mark the spec implemented in program-ops,** in the program's program-ops PR (see "One program-ops PR per program" above). Fill §1 of:
    - the spec this calculator implements (for a family, the state spec), and
    - the family's base spec, if it still reads `N/A - not yet implemented` and the base class is on benefits-api `main` or added here.
 
@@ -513,7 +515,7 @@ Before opening or updating a PR, and again before saying it's ready to merge:
      ```
      A date means the file is already on `main` (a class added to an existing file): use it. No output means the file is new, or the path is wrong, so check the path first. For a new file write today's date from `date +%F`; the squash merge lands it.
 
-   The program-ops PR body always says "Merge after benefits-api #{N}; if that PR closes or renames the class, fix or close this one." For each new file it adds "If benefits-api #{N} merged on a day other than {date}, set `Calculator added` in {spec} to what the command above prints for {calculator file}." When this phase runs again, refresh a date that's still waiting on the merge.
+   The program-ops PR body always says "Merge after benefits-api #{N}; if that PR closes or renames the class, correct or remove the `Calculator` fields here." Close the PR only if those fields are all it carries. For each new file it adds "If benefits-api #{N} merged on a day other than {date}, set `Calculator added` in {spec} to what the command above prints for {calculator file}." When this phase runs again, refresh a date that's still waiting on the merge.
 
    A federal replacement does this with PR 1, not the switch-over.
 5. Push, say CI is running, and don't watch it. **Never merge unless the user explicitly asks.**
