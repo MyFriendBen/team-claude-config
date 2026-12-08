@@ -500,7 +500,23 @@ Before opening or updating a PR, and again before saying it's ready to merge:
    - **A federal replacement:** the 6.3 sequence, with PR 1 and PR 2 each describing their place in it.
 
    A program-ops PR (spec, record or decisions.md changes) uses program-ops' own `.github/pull_request_template.md`, title shape included (`spec(nslp): … — MFB-1234`). First run, on each changed spec directory: `check_spec.py <dir> [<base_dir>]`, `check_fields.py <dir>`, `check_citations.py <dir>` and `render_structure.py <dir> --check`. `check_fields.py` writes `reference/screener-fields/<today>.md`; don't commit it.
-4. Push, say CI is running, and don't watch it. **Never merge unless the user explicitly asks.**
+4. **Mark the spec implemented in program-ops.** Use a program-ops PR of its own, never step 3's (that one settles the spec the code is built against, and mustn't wait on this merge), and update it rather than opening another when this phase runs again. Fill §1 of:
+   - the spec this calculator implements (for a family, the state spec), and
+   - the family's base spec, if it still reads `N/A - not yet implemented` and the base class is on benefits-api `main` or added here.
+
+   Both fields read `N/A - not yet implemented` since Discovery:
+   - `Calculator`: the path under `programs/programs/`, without `.py`, and the class, e.g. `` `white_labels/nc/cip`, class `NCCrisisIntervention` ``.
+   - `Calculator added`: the date the calculator file was added to benefits-api `main`. Run this in benefits-api on the file (`programs/programs/{path}/calculator.py` or `programs/programs/{path}.py`; a directory returns the wrong date):
+     ```bash
+     git fetch -q origin
+     git log origin/main --follow --diff-filter=A --format=%cs -1 -- {calculator file}
+     ```
+     A date means the file is already on `main` (a class added to an existing file): use it. No output means the file is new, or the path is wrong, so check the path first. For a new file write today's date from `date +%F`; the squash merge lands it.
+
+   The program-ops PR body always says "Merge after benefits-api #{N}; if that PR closes or renames the class, fix or close this one." For each new file it adds "If benefits-api #{N} merged on a day other than {date}, set `Calculator added` in {spec} to what the command above prints for {calculator file}." When this phase runs again, refresh a date that's still waiting on the merge.
+
+   A federal replacement does this with PR 1, not the switch-over.
+5. Push, say CI is running, and don't watch it. **Never merge unless the user explicitly asks.**
 
 Summarize:
 - the files created or changed;
@@ -508,6 +524,7 @@ Summarize:
 - the spec's data gaps and deviations;
 - for a federal replacement, which release each PR belongs to and the cleanup ticket;
 - follow-ups from the ticket comments (Phase 1) still open, and for a tax program a missing prior-tax-year warning (2.3);
-- the ticket's "Done when" items outside the code (other tickets to rescope, the spec's `Calculator` and `Calculator added` fields to fill after merge).
+- the program-ops PR that fills §1's `Calculator` and `Calculator added` (step 4), and that it merges after this one;
+- the ticket's "Done when" items outside the code (other tickets to rescope).
 
 Suggest QA with `/api-qa-execution {ticket} local`. Federal programs run as `federal` test screens with no location. A scenario whose current benefit exists only as a state program runs on that state's white label.
