@@ -500,7 +500,7 @@ Before opening or updating a PR, and again before saying it's ready to merge:
    - **A federal replacement:** the 6.3 sequence, with PR 1 and PR 2 each describing their place in it.
 
    A program-ops PR (spec, record or decisions.md changes) uses program-ops' own `.github/pull_request_template.md`, title shape included (`spec(nslp): … — MFB-1234`). First run, on each changed spec directory: `check_spec.py <dir> [<base_dir>]`, `check_fields.py <dir>`, `check_citations.py <dir>` and `render_structure.py <dir> --check`. `check_fields.py` writes `reference/screener-fields/<today>.md`; don't commit it.
-4. **Mark the spec implemented in program-ops.** Use a program-ops PR of its own, never step 3's (that one settles the spec the code is built against, and mustn't wait on this merge), and update it rather than opening another when this phase runs again. Fill §1 of:
+4. **Mark the spec implemented in program-ops.** If step 3 opened a program-ops PR for this program, fill §1 there, so one PR carries all of the program's program-ops changes; it then merges after this one. Open a program-ops PR for it only when there's none, and update it rather than opening another when this phase runs again. Fill §1 of:
    - the spec this calculator implements (for a family, the state spec), and
    - the family's base spec, if it still reads `N/A - not yet implemented` and the base class is on benefits-api `main` or added here.
 

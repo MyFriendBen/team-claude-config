@@ -422,7 +422,7 @@ Opening the PR is part of this workflow — always complete this phase.
    ```
 5. Include a link to the Linear ticket in the PR body (under **Context & Motivation**) when the program came from a ticket.
 6. Under **Deployment**, list the import: once this is deployed to staging and the record is on program-ops `main`, run `python3 scripts/import_programs.py --env staging --program {key}` from program-ops, then switch the program on in the admin.
-7. **Mark the spec implemented in program-ops.** The copy in benefits-api doesn't count. Use a program-ops PR of its own (program-ops' own `.github/pull_request_template.md`), and update it rather than opening another when this phase runs again. Fill §1 of:
+7. **Mark the spec implemented in program-ops.** The copy in benefits-api doesn't count. If this work already has a program-ops PR open for the program (a spec or record change), fill §1 there, so one PR carries all of the program's program-ops changes; it then merges after the benefits-api PR. Open one (program-ops' own `.github/pull_request_template.md`) only when there's none, and update it rather than opening another when this phase runs again. Fill §1 of:
    - the spec this calculator implements (for a family, the state spec), and
    - the family's base spec, if it still reads `N/A - not yet implemented` and the base class is on benefits-api `main` or added here.
 
