@@ -422,16 +422,22 @@ Opening the PR is part of this workflow — always complete this phase.
    ```
 5. Include a link to the Linear ticket in the PR body (under **Context & Motivation**) when the program came from a ticket.
 6. Under **Deployment**, list the import: once this is deployed to staging and the record is on program-ops `main`, run `python3 scripts/import_programs.py --env staging --program {key}` from program-ops, then switch the program on in the admin.
-7. **Mark the spec implemented in program-ops.** The copy in benefits-api doesn't count: open a program-ops PR (program-ops' own `.github/pull_request_template.md`) that fills §1 of the program-ops spec, where both fields read `N/A - not yet implemented` since Discovery:
-   - `Calculator`: the path under `programs/programs/` and the class, e.g. `` `cross_white_label/aca/ks`, class `KsAca` ``.
-   - `Calculator added`: the date the calculator file first landed on benefits-api `main`:
-     ```bash
-     git -C ../benefits-api fetch -q origin
-     git -C ../benefits-api log origin/main --follow --diff-filter=A --format=%cs -1 -- {calculator file}
-     ```
-     A file already on `main` (a class added to an existing file) has its date now; use it. A new file lands with this PR's squash merge: write today's date, and put in the program-ops PR body "Merge after benefits-api #{N}. If it merged on another day, set `Calculator added` to what `git log origin/main --follow --diff-filter=A --format=%cs -1 -- {calculator file}` prints in benefits-api."
+7. **Mark the spec implemented in program-ops.** The copy in benefits-api doesn't count. Use a program-ops PR of its own (program-ops' own `.github/pull_request_template.md`), and update it rather than opening another when this phase runs again. Fill §1 of:
+   - the spec this calculator implements (for a family, the state spec), and
+   - the family's base spec, if it still reads `N/A - not yet implemented` and the base class is on benefits-api `main` or added here.
 
-   Fill the spec that names this class: a family's state spec, and its base spec only if this PR adds the base class. Skip this step for a record-only federal passthrough, or when the program has no program-ops spec, and say so in the summary; this skill doesn't create one.
+   Both fields read `N/A - not yet implemented` since Discovery:
+   - `Calculator`: the path under `programs/programs/`, without `.py`, and the class, e.g. `` `cross_white_label/medicaid/base`, class `Medicaid` ``.
+   - `Calculator added`: the date the calculator file was added to benefits-api `main`. Run this in benefits-api on the file (`programs/programs/{path}/calculator.py` or `programs/programs/{path}.py`; a directory returns the wrong date):
+     ```bash
+     git fetch -q origin
+     git log origin/main --follow --diff-filter=A --format=%cs -1 -- {calculator file}
+     ```
+     A date means the file is already on `main` (a class added to an existing file): use it. No output means the file is new, or the path is wrong, so check the path first. For a new file write today's date from `date +%F`; the squash merge lands it.
+
+   The program-ops PR body always says "Merge after benefits-api #{N}; if that PR closes or renames the class, fix or close this one." For each new file it adds "If benefits-api #{N} merged on a day other than {date}, set `Calculator added` in {spec} to what the command above prints for {calculator file}." When this phase runs again, refresh a date that's still waiting on the merge.
+
+   Skip this step for a record-only federal passthrough, or when the program has no program-ops spec; this skill doesn't create one.
 
 ## Phase 9: Comment QA Scenarios on Linear Ticket
 
@@ -447,7 +453,7 @@ Skip this phase for a record-only federal passthrough (no spec, no scenarios).
 
 ## Phase 10: Summary and Next Steps
 
-Summarize what you did: files created, the engine decision from Phase 2, how many spec scenarios are covered by tests, the PolicyEngine version the cassettes were recorded at (`PE_VERSION`, else `PE_TEST_VERSION`), any values back-filled into the spec, anything you halted on, and the PR link, plus the program-ops PR that fills §1's `Calculator` and `Calculator added` (Phase 8, step 7) and that it merges after the benefits-api PR.
+Summarize what you did: files created, the engine decision from Phase 2, how many spec scenarios are covered by tests, the PolicyEngine version the cassettes were recorded at (`PE_VERSION`, else `PE_TEST_VERSION`), any values back-filled into the spec, anything you halted on, and the PR link, plus the program-ops PR that fills §1's `Calculator` and `Calculator added` (Phase 8, step 7) and that it merges after the benefits-api PR, or that step 7 was skipped and why.
 
 Suggest these next steps in order:
 1. Review the PR and address any CodeRabbit feedback
