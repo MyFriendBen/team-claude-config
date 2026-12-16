@@ -7,7 +7,7 @@ description: End-to-end run for a Linear ticket — create worktrees off latest 
 
 Run this for the ticket given as the argument. With `--program`, the ticket is a custom program implementation; without it, it's a regular ticket. Steps marked **[program]** run only with `--program`; steps marked **[regular]** run only without it.
 
-**Locate the repos; don't assume a layout.** Look for each repo's main checkout under `<mfb-workspace>` (the folder passed to team-claude-config `setup.sh`), and confirm it with `git -C <dir> remote get-url origin` (`MyFriendBen/<repo>`). If a repo isn't there, ask the user for its path. Worktree paths below are relative to that checkout.
+**Locate the repos; don't assume a layout.** Look for each repo's main checkout under `<mfb-workspace>` (the folder passed to team-claude-config `setup.sh`), and confirm it with `git -C <dir> remote get-url origin` (`MyFriendBen/<repo>`). If a repo isn't there, ask the user for its path.
 
 Stop and ask at any point if something needs the user's decision or goes wrong.
 
@@ -17,8 +17,8 @@ Stop and ask at any point if something needs the user's decision or goes wrong.
    - Pick the impacted repos from a surface read of the ticket (title, description, linked PRs). **[program]** Always benefits-api and program-ops.
    - Branch name: the ticket's Linear `gitBranchName`.
    - In each repo's main checkout: `git fetch origin`, then `git worktree add -b <branch> <path> origin/main`. This leaves the main checkout's branch, local `main` and uncommitted changes untouched; don't switch, pull or clean it.
-     - benefits-api: `benefits-api/.claude/wt-<ticket>` (gitignored; `decouple` finds `.env` by walking up). Never copy or link `.env`. Symlink `venv` (`ln -s ../../venv venv`) for the black hook.
-     - Other repos: `<repo>-wt-<ticket>` beside the checkout (e.g. `program-ops-wt-1332`).
+     - benefits-api: `.claude/wt-<ticket>` inside its checkout (gitignored; `decouple` finds `.env` by walking up). Never copy or link `.env`. Symlink `venv` (`ln -s ../../venv venv`) for the black hook.
+     - Other repos: `<mfb-workspace>/.worktrees/<repo>-wt-<ticket>` (e.g. `.worktrees/program-ops-wt-1332`), so ticket worktrees stay out of the workspace's top level.
    - A resumed ticket: check `git worktree list --porcelain` first. Reuse a worktree only if both checks pass: it's listed at the expected path (not the main checkout), and the ticket branch is checked out there. Report how far it is behind `origin/main`, and don't rebase or reset it on your own. If the branch exists with no worktree and the path is free, add one for it (`git worktree add <path> <branch>`). If either check fails (the path is unlisted, detached or on another branch, or the ticket branch is checked out anywhere else, the main checkout included), stop and ask the user how to proceed.
    - An untracked repo CLAUDE.md isn't in the worktree: read the main checkout's by path before the first edit.
    - Every later step reads and runs in the worktrees, the analysis included, as do `/add-custom-program` and the local server for `/api-qa-execution`.
@@ -40,7 +40,7 @@ Stop and ask at any point if something needs the user's decision or goes wrong.
 3. Make sure the ticket is assigned to the user, In Progress, and in the current cycle.
 4. Implement.
    - **[program]** Run `/add-custom-program {ticket}`, giving it the step 1 worktree paths. Its branch step is already done (each worktree is on the ticket branch), and every edit, commit and command runs in the worktrees, never the main checkouts.
-     - Import: `import_programs.py --env local` uses the benefits-api checkout beside the program-ops repo it runs from, which is never the ticket's benefits-api worktree. Run the importer from the benefits-api worktree instead: `venv/bin/python manage.py import_program_records --program-ops-dir <program-ops worktree> --file {key}_program_record.json --dry-run`, then again without `--dry-run`. The same applies to the import in step 8.
+     - Import: `import_programs.py --env local` looks for benefits-api beside the program-ops repo it runs from, so from a `.worktrees/` worktree it finds none, and it never uses the ticket's benefits-api worktree. Run the importer from the benefits-api worktree instead: `venv/bin/python manage.py import_program_records --program-ops-dir <program-ops worktree> --file {key}_program_record.json --dry-run`, then again without `--dry-run`. The same applies to the import in step 8.
    - **[regular]** Implement the ticket directly.
 5. Once implemented, commit and open a PR.
    - **[program]** One in both benefits-api and program-ops. `/add-custom-program` covers the migration check, PR template and ready state.
