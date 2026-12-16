@@ -7,7 +7,7 @@ description: End-to-end run for a Linear ticket — create worktrees off latest 
 
 Run this for the ticket given as the argument. With `--program`, the ticket is a custom program implementation; without it, it's a regular ticket. Steps marked **[program]** run only with `--program`; steps marked **[regular]** run only without it.
 
-Paths are relative to `<mfb-workspace>`, the folder holding the MyFriendBen repos.
+**Locate the repos; don't assume a layout.** Look for each repo's main checkout under `<mfb-workspace>` (the folder passed to team-claude-config `setup.sh`), and confirm it with `git -C <dir> remote get-url origin` (`MyFriendBen/<repo>`). If a repo isn't there, ask the user for its path. Worktree paths below are relative to that checkout.
 
 Stop and ask at any point if something needs the user's decision or goes wrong.
 
@@ -18,14 +18,14 @@ Stop and ask at any point if something needs the user's decision or goes wrong.
    - Branch name: the ticket's Linear `gitBranchName`.
    - In each repo's main checkout: `git fetch origin`, then `git worktree add -b <branch> <path> origin/main`. This leaves the main checkout's branch, local `main` and uncommitted changes untouched; don't switch, pull or clean it.
      - benefits-api: `benefits-api/.claude/wt-<ticket>` (gitignored; `decouple` finds `.env` by walking up). Never copy or link `.env`. Symlink `venv` (`ln -s ../../venv venv`) for the black hook.
-     - Other repos: sibling `<repo>-wt-<ticket>` (e.g. `program-ops-wt-1332`).
-   - If the branch or worktree already exists (a resumed ticket), reuse it and report how far it is behind `origin/main`. Don't rebase or reset it on your own.
+     - Other repos: `<repo>-wt-<ticket>` beside the checkout (e.g. `program-ops-wt-1332`).
+   - A resumed ticket: check `git worktree list --porcelain` first. Reuse a worktree only if it's at the expected path, isn't the main checkout, and has the ticket branch checked out; report how far it is behind `origin/main`, and don't rebase or reset it on your own. If the branch exists with no worktree, add one for it (`git worktree add <path> <branch>`). If the branch is checked out anywhere else (the main checkout included) or the path holds another branch, stop and ask the user how to proceed.
    - An untracked repo CLAUDE.md isn't in the worktree: read the main checkout's by path before the first edit.
    - Every later step reads and runs in the worktrees, the analysis included, as do `/add-custom-program` and the local server for `/api-qa-execution`.
 2. Analyze the ticket for blockers, open questions and concerns. Write nothing yet.
    - **[program]** Read the ticket, its comments, related and Discovery tickets, the program-ops spec, record and `decisions.md`, and the benefits-api code it builds on.
    - **[regular]** Read the ticket, its comments, related tickets, and the code it touches.
-   - Raise only items with evidence: a rule the code or spec actually breaks, a missing input, an unsettled decision. Judge by what the current code hits, not hypotheticals. Follow-ups from a finalized Discovery are FYI (likely resolved), never gates. Label your own suggestions as yours.
+   - Raise only items with evidence: a rule the code or spec actually breaks, a missing input, an unsettled decision. Judge by what the current code hits, not hypotheticals. An open question in the program's `decisions.md` (unanswered, deferred, or waiting on someone) that affects the ticket is a blocker. Settled entries and other follow-ups from a finalized Discovery are FYI (likely resolved), never gates. Label your own suggestions as yours.
    - If any part of the ticket is blocked, the whole ticket waits. No partial implementation. Offer to remove the step 1 worktrees and their empty branches.
    - If there are none, say so.
    - If there are any, list them, then stop. Go through them with the user one at a time, giving for each:
@@ -39,7 +39,8 @@ Stop and ask at any point if something needs the user's decision or goes wrong.
    - **Hard gate:** once every item is settled (or there were none), stop and ask the user to type `implement`. Don't touch the ticket or write any code until they reply with `implement`; any other reply, including "yes" or "go ahead", isn't approval. Answer it and ask again.
 3. Make sure the ticket is assigned to the user, In Progress, and in the current cycle.
 4. Implement.
-   - **[program]** Run `/add-custom-program {ticket}`.
+   - **[program]** Run `/add-custom-program {ticket}`, giving it the step 1 worktree paths. Its branch step is already done (each worktree is on the ticket branch), and every edit, commit and command runs in the worktrees, never the main checkouts.
+     - Import: `import_programs.py --env local` uses the benefits-api checkout beside the program-ops repo it runs from, which is never the ticket's benefits-api worktree. Run the importer from the benefits-api worktree instead: `venv/bin/python manage.py import_program_records --program-ops-dir <program-ops worktree> --file {key}_program_record.json --dry-run`, then again without `--dry-run`. The same applies to the import in step 8.
    - **[regular]** Implement the ticket directly.
 5. Once implemented, commit and open a PR.
    - **[program]** One in both benefits-api and program-ops. `/add-custom-program` covers the migration check, PR template and ready state.
