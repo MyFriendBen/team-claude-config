@@ -25,7 +25,7 @@ Stop and ask at any point if something needs the user's decision or goes wrong.
 2. Analyze the ticket for blockers, open questions and concerns. Write nothing yet.
    - **[program]** Read the ticket, its comments, related and Discovery tickets, the program-ops spec, record and `decisions.md`, and the benefits-api code it builds on.
    - **[regular]** Read the ticket, its comments, related tickets, and the code it touches.
-   - Raise only items with evidence: a rule the code or spec actually breaks, a missing input, an unsettled decision. Judge by what the current code hits, not hypotheticals. An open question in the program's `decisions.md` (unanswered, deferred, or waiting on someone) that affects the ticket is a blocker. Settled entries and other follow-ups from a finalized Discovery are FYI (likely resolved), never gates. Label your own suggestions as yours.
+   - Raise only items with evidence: a rule the code or spec actually breaks, a missing input, an unsettled decision. Judge by what the current code hits, not hypotheticals. An open question in the program's `decisions.md` that affects the ticket is a blocker, unless the log marks it nonblocking. Settled entries, and follow-ups a finalized Discovery marks nonblocking, are FYI (likely resolved), never gates. Label your own suggestions as yours.
    - If any part of the ticket is blocked, the whole ticket waits. No partial implementation. Offer to remove the step 1 worktrees and their empty branches.
    - If there are none, say so.
    - If there are any, list them, then stop. Go through them with the user one at a time, giving for each:
