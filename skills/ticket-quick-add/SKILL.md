@@ -1,6 +1,6 @@
 ---
 name: ticket-quick-add
-description: End-to-end run for a Linear ticket — pull the impacted repos onto latest main, check for blockers and open questions, set up the ticket and its worktrees, implement, open PRs, /code-review xhigh and fixes, then CodeRabbit triage. With --program it implements a custom program instead (/add-custom-program, PRs in benefits-api and program-ops, /api-qa-execution with a Linear results comment). Use when the user says they're ready to pick up or implement a ticket. Takes the ticket ID and an optional --program flag (e.g. MFB-1234 --program).
+description: End-to-end run for a Linear ticket — create worktrees off latest main for the impacted repos, check for blockers and open questions, set up the ticket, implement, open PRs, /code-review xhigh and fixes, then CodeRabbit triage. With --program it implements a custom program instead (/add-custom-program, PRs in benefits-api and program-ops, /api-qa-execution with a Linear results comment). Use when the user says they're ready to pick up or implement a ticket. Takes the ticket ID and an optional --program flag (e.g. MFB-1234 --program).
 ---
 
 # Ticket quick add
@@ -13,16 +13,20 @@ Stop and ask at any point if something needs the user's decision or goes wrong.
 
 **Linear:** write only in step 3 (assignment, status, cycle) and step 8 (the QA comment). Propose follow-up tickets in step 10; create one only when the user asks, in Triage, assigned to the team's triage owner (`get_triage_responsibility`).
 
-1. Bring the impacted repos up to date on `main`.
-   - Pick the impacted repos from a surface read of the ticket (title, description, linked PRs). **[program]** Always benefits-api and program-ops. Use the main checkouts (e.g. `benefits-api/`), never worktrees (`<repo>-wt-*`, `benefits-api/.claude/wt-*`).
-   - For each, check the current branch and `git status --porcelain`.
-   - **Hard gate:** if any repo is on a branch other than `main` or has uncommitted changes, list each one (repo, branch, dirty files) and ask the user whether it can be switched back to `main`. Wait for an explicit yes per repo. Never stash, commit, reset or discard anything yourself. If they say no, stop and ask how to proceed.
-   - Then, in each repo: `git checkout main && git pull --ff-only`. If the pull fails (diverged local `main`), stop and report.
+1. Create one worktree per impacted repo, off the latest `main`.
+   - Pick the impacted repos from a surface read of the ticket (title, description, linked PRs). **[program]** Always benefits-api and program-ops.
+   - Branch name: the ticket's Linear `gitBranchName`.
+   - In each repo's main checkout: `git fetch origin`, then `git worktree add -b <branch> <path> origin/main`. This leaves the main checkout's branch, local `main` and uncommitted changes untouched; don't switch, pull or clean it.
+     - benefits-api: `benefits-api/.claude/wt-<ticket>` (gitignored; `decouple` finds `.env` by walking up). Never copy or link `.env`. Symlink `venv` (`ln -s ../../venv venv`) for the black hook.
+     - Other repos: sibling `<repo>-wt-<ticket>` (e.g. `program-ops-wt-1332`).
+   - If the branch or worktree already exists (a resumed ticket), reuse it and report how far it is behind `origin/main`. Don't rebase or reset it on your own.
+   - An untracked repo CLAUDE.md isn't in the worktree: read the main checkout's by path before the first edit.
+   - Every later step reads and runs in the worktrees, the analysis included, as do `/add-custom-program` and the local server for `/api-qa-execution`.
 2. Analyze the ticket for blockers, open questions and concerns. Write nothing yet.
    - **[program]** Read the ticket, its comments, related and Discovery tickets, the program-ops spec, record and `decisions.md`, and the benefits-api code it builds on.
    - **[regular]** Read the ticket, its comments, related tickets, and the code it touches.
    - Raise only items with evidence: a rule the code or spec actually breaks, a missing input, an unsettled decision. Judge by what the current code hits, not hypotheticals. Follow-ups from a finalized Discovery are FYI (likely resolved), never gates. Label your own suggestions as yours.
-   - If any part of the ticket is blocked, the whole ticket waits. No partial implementation.
+   - If any part of the ticket is blocked, the whole ticket waits. No partial implementation. Offer to remove the step 1 worktrees and their empty branches.
    - If there are none, say so.
    - If there are any, list them, then stop. Go through them with the user one at a time, giving for each:
      - **Plain version:** what goes wrong, in a sentence or two with no code terms.
@@ -33,13 +37,7 @@ Stop and ask at any point if something needs the user's decision or goes wrong.
 
      Wait for their decision before moving to the next.
    - **Hard gate:** once every item is settled (or there were none), stop and ask the user to type `implement`. Don't touch the ticket or write any code until they reply with `implement`; any other reply, including "yes" or "go ahead", isn't approval. Answer it and ask again.
-3. Set up the ticket and its worktrees.
-   - Make sure the ticket is assigned to the user, In Progress, and in the current cycle.
-   - Contain all of the ticket's work in one git worktree per impacted repo, branched off the freshly pulled `main` and named with the ticket's Linear branch name (`gitBranchName`). Never edit in the main checkout.
-     - benefits-api: `benefits-api/.claude/wt-<ticket>` (gitignored; `decouple` finds `.env` by walking up). Never copy or link `.env`. Symlink `venv` (`ln -s ../../venv venv`) for the black hook.
-     - Other repos: sibling `<repo>-wt-<ticket>` (e.g. `program-ops-wt-1332`).
-   - An untracked repo CLAUDE.md isn't in the worktree: read the main checkout's by path before the first edit.
-   - Steps 4–9 run in the worktrees, including `/add-custom-program` and the local server for `/api-qa-execution`.
+3. Make sure the ticket is assigned to the user, In Progress, and in the current cycle.
 4. Implement.
    - **[program]** Run `/add-custom-program {ticket}`.
    - **[regular]** Implement the ticket directly.
