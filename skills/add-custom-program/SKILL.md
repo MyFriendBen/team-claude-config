@@ -18,7 +18,7 @@ Both sit in one directory:
 - `program-ops/programs/white_labels/{wl}/{program}/` for a state-only or federal program, e.g. `federal/wic/federal_wic_spec.md`.
 - `program-ops/programs/cross_white_label/{family}/{state|base}/` for a shared family, e.g. `head_start/nj/head_start_nj_spec.md`.
 
-Beside them, `decisions.md` logs every settlement Discovery made, including ones that supersede earlier ones. Read it before questioning a rule, and log any new settlement there (in the program's program-ops PR).
+Beside them, `decisions.md` logs every settlement Discovery made, including ones that supersede earlier ones. Read it before questioning a rule, and log any new settlement there (in the program's program-ops PR). Log it under `## {ticket} · Implementation · {date}`: `Implementation` is the process word from program-ops' fixed list, and a review round goes under the same heading rather than a new word.
 
 A fix to any of these files goes in program-ops, never in benefits-api.
 
