@@ -67,7 +67,7 @@ Ask the user how they want to provide the artifacts:
 
 3. If any piece is still missing after attempting to extract it, prompt the user before continuing
 
-**One program-ops PR per program.** Every program-ops change this run makes for the program (spec, record, `decisions.md`, the `Calculator` fields) goes in one PR. If the program already has one open, Discovery's included, add to it; otherwise open it at the first change and add to it after that. It merges after the benefits-api PR, and the import waits for it to reach program-ops `main`. A change to program-ops' own skills or templates is not program work and gets its own PR.
+**One program-ops PR per program.** Every program-ops change this run makes for the program (spec, record, `decisions.md`, the `Calculator` fields) goes in one PR. If the program already has one open, Discovery's included, add to it; otherwise open it at the first change and add to it after that. It merges after the benefits-api PR, and the import waits for it to reach program-ops `main`. A change to program-ops' own skills or templates is not program work and gets its own PR. A settlement logged in `decisions.md` goes under `## {ticket} · Implementation · {date}`, or `## Implementation · {date}` where there is no ticket: `Implementation` is the process word from program-ops' fixed list, and a review round goes under the same heading rather than a new word.
 
 ### Option 2: Local Files
 
